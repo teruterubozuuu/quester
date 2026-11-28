@@ -1,0 +1,2 @@
+ALTER TABLE profiles
+ADD COLUMN cover_position INTEGER DEFAULT 50;

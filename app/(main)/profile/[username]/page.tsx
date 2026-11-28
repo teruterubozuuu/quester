@@ -25,7 +25,7 @@ export default async function Profile({
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("id, username, display_name, current_exp, level, bio")
+    .select("id, username, display_name, current_exp, level, bio, cover_url, cover_position")
     .eq("username", username)
     .single();
 
@@ -60,6 +60,7 @@ export default async function Profile({
         <div className="py-2 md:hidden sticky">
           <ProfileTabs isOwnProfile={isOwnProfile} savedFavoriteGame={favoriteGame}/>
         </div>
+
         <main className="hidden md:block"><ProfilePosts /></main>
       </div>
       <aside className="hidden w-72 flex-col gap-3 md:flex">

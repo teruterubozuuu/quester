@@ -4,6 +4,8 @@ export type UserProps = {
     level: number;
     current_exp: number;
     bio: string;
+    cover_url: string;
+    cover_position: number;
 }
 
 export type FavoriteGame = {
