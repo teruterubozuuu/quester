@@ -50,3 +50,8 @@ export const createServiceRoleClient = (cookieStore: Awaited<ReturnType<typeof c
     },
   );
 };
+
+export async function getSupabase(){
+  const cookieStore = await cookies();
+ return createClient(cookieStore);
+}

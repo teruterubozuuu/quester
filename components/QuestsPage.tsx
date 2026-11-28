@@ -12,6 +12,7 @@ import QuestDrawer from "./QuestDrawer";
 import { GameDetails, QuestData, SavedGame } from "@/utils/types/quest-page";
 import GameCardPopover from "./GameCardPopover";
 import FilterGamesTabs from "./FilterGamesTabs";
+import Image from "next/image";
 
 
 type QuestPageProps = {
@@ -55,7 +56,7 @@ export default function QuestsPage({ gameData, questData }: QuestPageProps) {
   const fetchIGDBData = async (normalizedQuery: string) => {
     setIsLoading(true);
     try {
-      const res = await fetch("/api/games", {
+      const res = await fetch("/api/igdb", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -108,7 +109,7 @@ export default function QuestsPage({ gameData, questData }: QuestPageProps) {
       const formData = new FormData(e.currentTarget);
       const selectedStatus = formData.get("status");
 
-      const res = await fetch("/api/add-game", {
+      const res = await fetch("/api/games", {
         method: "POST",
         body: JSON.stringify({
           game: selectedSearchGame,
@@ -153,7 +154,7 @@ export default function QuestsPage({ gameData, questData }: QuestPageProps) {
 
   const handleDeleteGame = async (gameId: string) => {
     try {
-      const res = await fetch("/api/delete-game", {
+      const res = await fetch("/api/games", {
         method: "DELETE",
         body: JSON.stringify({ gameId: gameId })
       });
@@ -241,11 +242,13 @@ export default function QuestsPage({ gameData, questData }: QuestPageProps) {
             >
               <PixelCard className="hover:border-retro-primary/30">
                 <div title={game.title} className="flex md:flex-col flex-row gap-3 text-retro-text hover:text-retro-primary ">
-                  <img
+                  <Image
                     src={game.cover}
                     alt={game.title}
                     className="md:h-full md:w-full h-20 w-20 rounded-md object-cover"
                     loading="eager"
+                    width={500}
+                    height={500}
                   />
 
                   <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">

@@ -39,7 +39,7 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
   const [openCompletionCheckModal, setOpenCompletionCheckModal] = useState(false);
   const [selectedQuestId, setSelectedQuestId] = useState<string | null>(null);
   const [selectedQuestStatus, setSelectedQuestStatus] = useState<string | null>(null);
-   const [selectedGameStatus, setSelectedGameStatus] = useState<string | null>(null);
+  const [selectedGameStatus, setSelectedGameStatus] = useState<string | null>(null);
   const [selectedQuestExp, setSelectedQuestExp] = useState<number | null>(null);
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
   const [gameExp, setGameExp] = useState<number | null>(null);
@@ -75,7 +75,6 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
    */
   const handleQuestSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const questAPI = isEditing ? "edit-quest" : "add-quest";
 
     if (!game) {
       toast.error("Select a game before adding a quest");
@@ -90,8 +89,30 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
       const difficulty = formData.get("difficulty");
 
       if (status === "completed") {
+        const result = QuestSchema.parse({ title, status, difficulty });
+
+        const res = await fetch("/api/quests", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            gameId: game.id,
+            title: result.title,
+            difficulty: result.difficulty,
+            status: result.status,
+          }),
+        });
+
+        if (!res.ok) {
+          throw new Error("Failed to add quest");
+        }
+
+        const newQuest: QuestData = await res.json();
+
+        setSelectedQuestId(newQuest.id);
+        setSelectedQuestStatus("completed");
+        setSelectedQuestExp(newQuest.exp ?? 0);
+        setMode("quest");
         setOpenCompletionCheckModal(true);
-        setMode("quest")
         return;
       }
 
@@ -102,7 +123,7 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
 
       const result = QuestSchema.parse({ title, status, difficulty });
 
-      const res = await fetch(`/api/${questAPI}`, {
+      const res = await fetch('/api/quests', {
         method: isEditing ? "PATCH" : "POST",
         headers: {
           "Content-Type": "application/json",
@@ -191,7 +212,7 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
   const handleUpdateGameStatus = async (gameId: string, value: string) => {
     onGameStatusChange(gameId, value);
     try {
-      const res = await fetch("/api/update-game-status", {
+      const res = await fetch("/api/games", {
         method: "PATCH",
         body: JSON.stringify({ status: value, gameId: gameId })
       });
@@ -211,7 +232,7 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
    */
   const handleQuestDelete = async (questId: string) => {
     try {
-      const res = await fetch("/api/delete-quest", {
+      const res = await fetch("/api/quests", {
         method: "DELETE",
         body: JSON.stringify({ questId: questId })
       });
@@ -346,7 +367,7 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
             </PixelButton>
           )}
 
-          {ongoingQuests.map((quest) => {
+          {savedQuests.map((quest) => {
             const date = new Date(quest.created_at);
             const formattedDate = date.toLocaleDateString('en-US', {
               month: "short",

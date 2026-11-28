@@ -13,37 +13,49 @@ export default function Sidebar() {
   const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
 
-  const fetchUser = async () => {
-    try {
-      const {
-        data: { user },
-        error,
-      } = await supabase.auth.getUser();
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const {
+          data: { user },
+          error,
+        } = await supabase.auth.getUser();
 
-      if (error) {
-        console.error("Supabase API error:", error);
+        if (error) {
+          console.error("Supabase API error:", error);
+          return null;
+        }
+
+        setUser(user);
+      } catch (error) {
+        console.error(error);
         return null;
       }
+    };
 
-      setUser(user);
-    } catch (error) {
-      console.error(error);
-      return null;
-    }
-  };
-
-  useEffect(() => {
     fetchUser();
-  }, [fetchUser]);
+  }, []);
+
 
   const activeSections = sections.map((section) => ({
     ...section,
-    items: section.items.map((item) => ({
-      ...item,
-      active:
-        item.href === pathname ||
-        (item.href !== undefined && pathname.startsWith(`${item.href}/`)),
-    })),
+    items: section.items.map((item) => {
+      // If this is the Profile item and we know the username, make it dynamic
+      if (item.id === "profile" && user?.user_metadata.username) {
+        const myProfileHref = `/profile/${user.user_metadata.username}`;
+        return {
+          ...item,
+          href: myProfileHref,
+          active: pathname === myProfileHref,
+        };
+      }
+      return {
+        ...item,
+        active:
+          item.href === pathname ||
+          (item.href !== undefined && pathname.startsWith(`${item.href}/`)),
+      };
+    }),
   }));
 
   const handleSignOut = async () => {
