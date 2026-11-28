@@ -1,17 +1,38 @@
 
+import { Suspense } from "react";
 import ProfileActivities from "@/components/ProfileActivities";
 import ProfileFavoriteGame from "@/components/ProfileFavoriteGame";
 import ProfileHeader from "@/components/ProfileHeader";
 import ProfilePosts from "@/components/ProfilePosts";
 import { ProfileTabs } from "@/components/ProfileTabs";
+import { connection } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { cookies } from "next/headers";
+import Loader from "@/components/Loader";
 
-export default async function Profile({
+export default function Profile({
   params,
 }: {
   params: Promise<{ username: string }>;
 }) {
+  return (
+    <Suspense
+      fallback={
+    <Loader/>
+      }
+    >
+      <ProfileContent params={params} />
+    </Suspense>
+  );
+}
+
+async function ProfileContent({
+  params,
+}: {
+  params: Promise<{ username: string }>;
+}) {
+  await connection();
+
   const { username } = await params;
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
