@@ -1,11 +1,22 @@
 @import "@pxlkit/ui-kit/styles.css";
 
 @layer base {
+  :root {
+    --quester-bg: #111015;
+    --quester-red-dark: #450A0A;
+    --quester-red: #991B1B;
+    --quester-red-accent: #DC2626;
+  }
+
   body {
-    background-color: #111015;
+    background-color: var(--quester-bg);
     color: var(--color-retro-text);
     font-family: var(--font-sans);
   }
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 [class*="fieldShell"] > span:last-child {
