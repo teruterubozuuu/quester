@@ -39,10 +39,12 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
   const [openCompletionCheckModal, setOpenCompletionCheckModal] = useState(false);
   const [selectedQuestId, setSelectedQuestId] = useState<string | null>(null);
   const [selectedQuestStatus, setSelectedQuestStatus] = useState<string | null>(null);
+  const [selectedGameStatus, setSelectedGameStatus] = useState<string | null>(null);
   const [selectedQuestExp, setSelectedQuestExp] = useState<number | null>(null);
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
   const [selectedDifficulty, setSelectedDifficulty] = useState<string | null>(null);
   const [selectedQuestTitle, setSelectedQuestTitle] = useState<string | null>(null);
+  const [selectedGameTitle, setSelectedGameTitle] = useState<string | null>(null);
   const [gameExp, setGameExp] = useState<number | null>(null);
   const [mode, setMode] = useState<string | null>(null);
   const ongoingQuests = savedQuests.filter((quest) => quest.status !== "completed")
@@ -302,9 +304,10 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
                 if (!game || value === "completed") {
                   if (value === "completed" && game) {
                     setSelectedGameId(game.id);
+                    setSelectedGameTitle(game.title);
                     setGameExp(250);
                     setMode("game");
-                    setSelectedQuestStatus("completed");
+                    setSelectedGameStatus("completed");
                     setOpenCompletionCheckModal(true);
                   }
                   return;
@@ -422,10 +425,12 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
         onQuestCompletion={onQuestCompletion}
         questId={selectedQuestId}
         questStatus={selectedQuestStatus}
+        gameStatus={selectedGameStatus}
         gameId={selectedGameId}
         questExp={selectedQuestExp}
         difficulty={selectedDifficulty}
-        title={selectedQuestTitle}
+        gameTitle={selectedGameTitle}
+        questTitle={selectedQuestTitle}
         mode={mode}
         gameExp={gameExp}
       />

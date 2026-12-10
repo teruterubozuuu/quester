@@ -1,3 +1,4 @@
+import { ApiResponseHelper } from "@/lib/api-response";
 import { computedCredPoints, totalExpComputation } from "@/lib/computations";
 import { createClient } from "@/utils/supabase/server";
 import { cookies } from "next/headers";
@@ -25,6 +26,7 @@ export async function POST(req: NextRequest) {
     const formData = await req.formData();
     const gameId = formData.get("gameId");
     const questExp = Number(formData.get("exp") ?? 0);
+    const gameTitle = formData.get("title");
     const proofProvided = formData.get("proofProvided") === "true";
     const file = proofProvided ? (formData.get("file") as File | null) : null;
 
@@ -78,13 +80,16 @@ export async function POST(req: NextRequest) {
     }
 
     // Insert Proof of Completion into Bucket if Quest Completion update is a success
+    let proofStoragePath: string | null = null;
+
     if (proofProvided && file) {
       const ext = extMap[file.type];
 
       if (!ext) throw new Error("Unsupported file type");
 
       const path = `${user.id}/${gameId}/${crypto.randomUUID()}.${ext}`;
-
+      proofStoragePath = path;
+      
       const { error: uploadError } = await supabase.storage
         .from("game_poc")
         .upload(path, file, { contentType: file.type, upsert: false });
@@ -208,6 +213,26 @@ export async function POST(req: NextRequest) {
         { status: 500 },
       );
     }
+
+     /**
+         * Insert to activity_feed table
+         */
+        const {error: activityInsertError} = await supabase
+        .from("activity_feed")
+        .insert({
+          "user_id": user.id,
+          "type": "game",
+          "title": gameTitle,
+          "exp": questExp,
+          "completion_proof": proofStoragePath,
+          "completed_at": new Date().toISOString() 
+        });
+    
+        if (activityInsertError) {
+          return ApiResponseHelper.error("Failed to insert to activity feed", 500, "INSERT_ERROR");
+        }
+    
+
     return NextResponse.json(
       {
         success: true,
