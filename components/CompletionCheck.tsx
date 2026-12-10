@@ -11,12 +11,13 @@ type QuestCheckProps = {
     questStatus: string | null;
     questExp: number | null;
     gameId: string | null;
-    gameStatus: string | null;
     gameExp: number | null;
     mode: string | null;
+    difficulty: string | null;
+    title: string | null;
 }
 
-export default function QuestCheck({ open, setOpen, questId, questStatus, onQuestCompletion, questExp, mode, gameId, gameStatus, gameExp }: QuestCheckProps) {
+export default function QuestCheck({ open, setOpen, questId, questStatus, onQuestCompletion, questExp, difficulty, mode, gameId, gameExp, title }: QuestCheckProps) {
     const { toast } = useToast();
     const [pocFile, setPocFile] = useState<File[]>([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -38,6 +39,8 @@ export default function QuestCheck({ open, setOpen, questId, questStatus, onQues
 
             formData.append(mode === "game" ? "gameId" : "questId", mode === "game" ? gameId! : questId!);
             formData.append("exp", mode === "game" ? String(gameExp) : String(questExp));
+            formData.append("difficulty", String(difficulty));
+            formData.append("title", String(title));
             formData.append("proofProvided", String(pocFile.length > 0));
 
             if (proofProvided && pocFile[0]) {
@@ -51,8 +54,9 @@ export default function QuestCheck({ open, setOpen, questId, questStatus, onQues
             const responseBody = await res.json();
 
             if (!res.ok) {
-                throw new Error(responseBody.error ?? "Failed to update quest");
-            }
+    const errorMessage = responseBody.message || responseBody.error || "Failed to update quest";
+    throw new Error(typeof errorMessage === 'string' ? errorMessage : JSON.stringify(errorMessage));
+}
 
             onQuestCompletion(questId as string, questStatus as string);
             setPocFile([]);
@@ -85,7 +89,7 @@ export default function QuestCheck({ open, setOpen, questId, questStatus, onQues
   It’s Quill, the Guild Receptionist, smiling at you mischievously.">
             <div className='flex flex-col gap-5'>
                 <div className='flex'>
-                    <Image src="/GuildReceptionist-1000x1000.gif" alt="Quill" className='w-auto h-30' />
+                    <Image src="/GuildReceptionist-1000x1000.gif" alt="Quill" className='w-auto h-30' width={500} height={500}/>
                     <PixelCard className='w-full'>
                         <div className='flex flex-col gap-3'>
                             <h1 className='font-pixel text-retro-text'>Quill</h1>
