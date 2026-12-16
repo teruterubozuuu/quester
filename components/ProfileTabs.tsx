@@ -10,7 +10,7 @@ export function ProfileTabs({isOwnProfile, savedFavoriteGame, activities}: Profi
     const ITEMS: TabItem[] = [
   { id: 'posts', label: 'Posts', content: <ProfilePosts/> },
   { id: 'favorite', label: 'Favorite Game', content: <ProfileFavoriteGame isOwnProfile={isOwnProfile} savedFavoriteGame={savedFavoriteGame}/>},
-  { id: 'activity', label: 'Recent Activity', content: <ProfileActivities isOwnProfile={isOwnProfile} activities={activities}/> },
+  { id: 'activity', label: 'Recent Activity', content: <ProfileActivities activities={activities}/> },
 ];
 
   return <PixelTabs items={ITEMS} defaultValue="posts"/>;
