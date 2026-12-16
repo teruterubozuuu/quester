@@ -1,3 +1,4 @@
+import { ApiResponseHelper } from "@/lib/api-response";
 import { computedCredPoints, totalExpComputation } from "@/lib/computations";
 import { createClient } from "@/utils/supabase/server";
 import { cookies } from "next/headers";
@@ -7,6 +8,10 @@ const extMap: Record<string, string> = {
   "image/png": "png",
   "image/jpeg": "jpg",
 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -22,11 +27,46 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const formData = await req.formData();
-    const gameId = formData.get("gameId");
-    const questExp = Number(formData.get("exp") ?? 0);
-    const proofProvided = formData.get("proofProvided") === "true";
-    const file = proofProvided ? (formData.get("file") as File | null) : null;
+    const contentType = (req.headers.get("content-type") ?? "")
+      .split(";")[0]
+      .trim()
+      .toLowerCase();
+    let gameId: string | null = null;
+    let questExp = 0;
+    let gameTitle: string | null = null;
+    let proofProvided = false;
+    let file: File | null = null;
+
+    if (
+      contentType === "multipart/form-data" ||
+      contentType === "application/x-www-form-urlencoded"
+    ) {
+      const formData = await req.formData();
+      const formGameId = formData.get("gameId");
+      const formTitle = formData.get("title");
+      const formFile = formData.get("file");
+
+      gameId = typeof formGameId === "string" ? formGameId : null;
+      questExp = Number(formData.get("exp") ?? 0);
+      gameTitle = typeof formTitle === "string" ? formTitle : null;
+      proofProvided = formData.get("proofProvided") === "true";
+      file = proofProvided && formFile instanceof File ? formFile : null;
+    } else if (contentType === "application/json") {
+      const body: unknown = await req.json();
+      if (!isRecord(body)) {
+        return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+      }
+
+      gameId = typeof body.gameId === "string" ? body.gameId : null;
+      questExp = Number(body.exp ?? 0);
+      gameTitle = typeof body.title === "string" ? body.title : null;
+      proofProvided = body.proofProvided === true || body.proofProvided === "true";
+    } else {
+      return NextResponse.json(
+        { error: "Content-Type must be multipart/form-data or application/json" },
+        { status: 415 },
+      );
+    }
 
     if (!gameId)
       return NextResponse.json({ error: "gameId required" }, { status: 400 });
@@ -78,13 +118,16 @@ export async function POST(req: NextRequest) {
     }
 
     // Insert Proof of Completion into Bucket if Quest Completion update is a success
+    let proofStoragePath: string | null = null;
+
     if (proofProvided && file) {
       const ext = extMap[file.type];
 
       if (!ext) throw new Error("Unsupported file type");
 
       const path = `${user.id}/${gameId}/${crypto.randomUUID()}.${ext}`;
-
+      proofStoragePath = path;
+      
       const { error: uploadError } = await supabase.storage
         .from("game_poc")
         .upload(path, file, { contentType: file.type, upsert: false });
@@ -208,6 +251,27 @@ export async function POST(req: NextRequest) {
         { status: 500 },
       );
     }
+
+     /**
+         * Insert to activity_feed table
+         */
+        const {error: activityInsertError} = await supabase
+        .from("activity_feed")
+        .insert({
+          "user_id": user.id,
+          "type": "game",
+          "title": gameTitle,
+          "exp": questExp,
+          "exp_gained": earnedExp,
+          "completion_proof": proofStoragePath,
+          "completed_at": new Date().toISOString() 
+        });
+    
+        if (activityInsertError) {
+          return ApiResponseHelper.error("Failed to insert to activity feed", 500, "INSERT_ERROR");
+        }
+    
+
     return NextResponse.json(
       {
         success: true,

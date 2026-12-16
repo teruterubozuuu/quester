@@ -1,3 +1,4 @@
+import { ApiResponseHelper } from "@/lib/api-response";
 import { computedCredPoints, totalExpComputation } from "@/lib/computations";
 import { createClient } from "@/utils/supabase/server";
 import { cookies } from "next/headers";
@@ -26,6 +27,8 @@ export async function POST(req: NextRequest) {
     const questId = formData.get("questId");
     const questExp = Number(formData.get("exp") ?? 0);
     const proofProvided = formData.get("proofProvided") === "true";
+    const questDifficulty = formData.get("difficulty");
+    const questTitle = formData.get("title");
     const file = proofProvided ? (formData.get("file") as File | null) : null;
 
     if (!questId)
@@ -78,12 +81,15 @@ export async function POST(req: NextRequest) {
     }
 
     // Insert Proof of Completion into Bucket if Quest Completion update is a success
+    let proofStoragePath: string | null = null;
+
     if (proofProvided && file) {
       const ext = extMap[file.type];
 
       if (!ext) throw new Error("Unsupported file type");
 
       const path = `${user.id}/${questId}/${crypto.randomUUID()}.${ext}`;
+      proofStoragePath = path;
 
       const { error: uploadError } = await supabase.storage
         .from("quest_poc")
@@ -163,7 +169,7 @@ export async function POST(req: NextRequest) {
     const { count: completedQuestCount, error: countError } = await supabase
       .from("quests")
       .select("id", { count: "exact", head: true })
-      .eq("id", user.id)
+      .eq("id", questId)
       .eq("status", "completed");
 
     if (countError) {
@@ -208,6 +214,59 @@ export async function POST(req: NextRequest) {
         { status: 500 },
       );
     }
+
+    /**
+     * Insert to activity_feed table
+     */
+const { error: activityInsertError } = await supabase
+    .from("activity_feed")
+    .insert({
+        user_id: user.id,
+        game_id: null,
+        quest_id: questId,
+        type: "quest",
+        title: questTitle,
+        difficulty: questDifficulty,
+        exp: questExp,
+        exp_gained: earnedExp,
+        completion_proof: proofStoragePath,
+        completed_at: new Date().toISOString()
+    });
+
+if (activityInsertError) {
+  console.error("Activity feed insert failed:", {
+    message: activityInsertError.message,
+    code: activityInsertError.code,
+    details: activityInsertError.details,
+    hint: activityInsertError.hint,
+  });
+
+  // Rollback quest and profile updates so state stays consistent
+  await supabase
+    .from("quests")
+    .update({ status: "in_progress", completed_at: null })
+    .eq("id", questId)
+    .eq("user_id", user.id);
+
+  await supabase
+    .from("profiles")
+    .update({
+      total_exp: currentTotalExp,
+      current_exp: Number(profileData?.current_exp ?? 0),
+      level: Number(profileData?.level ?? 1),
+      credibility_points: currentCredibility,
+    })
+    .eq("id", user.id);
+
+  return NextResponse.json(
+    {
+      error: activityInsertError.message || "Failed to insert to activity feed",
+      code: "INSERT_ERROR",
+      details: activityInsertError.details,
+    },
+    { status: 500 }
+  );
+}
     return NextResponse.json(
       {
         success: true,

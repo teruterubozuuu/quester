@@ -42,6 +42,9 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
   const [selectedGameStatus, setSelectedGameStatus] = useState<string | null>(null);
   const [selectedQuestExp, setSelectedQuestExp] = useState<number | null>(null);
   const [selectedGameId, setSelectedGameId] = useState<string | null>(null);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<string | null>(null);
+  const [selectedQuestTitle, setSelectedQuestTitle] = useState<string | null>(null);
+  const [selectedGameTitle, setSelectedGameTitle] = useState<string | null>(null);
   const [gameExp, setGameExp] = useState<number | null>(null);
   const [mode, setMode] = useState<string | null>(null);
   const ongoingQuests = savedQuests.filter((quest) => quest.status !== "completed")
@@ -108,8 +111,13 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
 
         const newQuest: QuestData = await res.json();
 
+        updateQuests((currentQuests) => [...currentQuests, newQuest]);
+        setIsAddingQuest(false);
+
         setSelectedQuestId(newQuest.id);
         setSelectedQuestStatus("completed");
+        setSelectedQuestTitle(newQuest.title ?? result.title);
+        setSelectedDifficulty(newQuest.difficulty ?? result.difficulty);
         setSelectedQuestExp(newQuest.exp ?? 0);
         setMode("quest");
         setOpenCompletionCheckModal(true);
@@ -172,12 +180,15 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
    * @param value 
    * @returns
    */
-  const handleUpdateQuestStatus = async (questId: string, status: string, questExp: number) => {
+  const handleUpdateQuestStatus = async (questId: string, status: string, questExp: number, questDifficulty: string, questTitle: string) => {
     if (status.toLowerCase() === "completed") {
-      setOpenCompletionCheckModal(true);
-      setSelectedQuestId(questId)
+      setMode("quest");
+      setSelectedQuestId(questId);
       setSelectedQuestStatus(status);
       setSelectedQuestExp(questExp);
+      setSelectedDifficulty(questDifficulty);
+      setSelectedQuestTitle(questTitle);
+      setOpenCompletionCheckModal(true);
       return;
     }
 
@@ -299,9 +310,10 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
                 if (!game || value === "completed") {
                   if (value === "completed" && game) {
                     setSelectedGameId(game.id);
+                    setSelectedGameTitle(game.title);
                     setGameExp(250);
                     setMode("game");
-                    setSelectedQuestStatus("completed");
+                    setSelectedGameStatus("completed");
                     setOpenCompletionCheckModal(true);
                   }
                   return;
@@ -367,7 +379,7 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
             </PixelButton>
           )}
 
-          {savedQuests.map((quest) => {
+          {ongoingQuests.map((quest) => {
             const date = new Date(quest.created_at);
             const formattedDate = date.toLocaleDateString('en-US', {
               month: "short",
@@ -389,7 +401,7 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
                   <select
                     value={quest.status}
                     onChange={(e) => {
-                      handleUpdateQuestStatus(quest.id, e.target.value, quest.exp);
+                      handleUpdateQuestStatus(quest.id, e.target.value, quest.exp, quest.difficulty, quest.title);
 
                     }}
                     className="cursor-pointer focus:none! rounded-md border-2 border-retro-border bg-retro-surface px-1 py-2 font-mono text-retro-text"
@@ -419,9 +431,12 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
         onQuestCompletion={onQuestCompletion}
         questId={selectedQuestId}
         questStatus={selectedQuestStatus}
-        gameId={selectedGameId}
         gameStatus={selectedGameStatus}
+        gameId={selectedGameId}
         questExp={selectedQuestExp}
+        difficulty={selectedDifficulty}
+        gameTitle={selectedGameTitle}
+        questTitle={selectedQuestTitle}
         mode={mode}
         gameExp={gameExp}
       />
