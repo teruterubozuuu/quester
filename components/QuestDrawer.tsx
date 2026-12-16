@@ -111,8 +111,13 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
 
         const newQuest: QuestData = await res.json();
 
+        updateQuests((currentQuests) => [...currentQuests, newQuest]);
+        setIsAddingQuest(false);
+
         setSelectedQuestId(newQuest.id);
         setSelectedQuestStatus("completed");
+        setSelectedQuestTitle(newQuest.title ?? result.title);
+        setSelectedDifficulty(newQuest.difficulty ?? result.difficulty);
         setSelectedQuestExp(newQuest.exp ?? 0);
         setMode("quest");
         setOpenCompletionCheckModal(true);
@@ -177,12 +182,13 @@ export default function QuestDrawer({ open, setOpen, game, quests, onGameStatusC
    */
   const handleUpdateQuestStatus = async (questId: string, status: string, questExp: number, questDifficulty: string, questTitle: string) => {
     if (status.toLowerCase() === "completed") {
-      setOpenCompletionCheckModal(true);
-      setSelectedQuestId(questId)
+      setMode("quest");
+      setSelectedQuestId(questId);
       setSelectedQuestStatus(status);
       setSelectedQuestExp(questExp);
       setSelectedDifficulty(questDifficulty);
       setSelectedQuestTitle(questTitle);
+      setOpenCompletionCheckModal(true);
       return;
     }
 

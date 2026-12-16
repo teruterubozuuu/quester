@@ -6,20 +6,21 @@ import { Dispatch, SetStateAction, useState } from 'react';
 type QuestCheckProps = {
     open: boolean;
     setOpen: Dispatch<SetStateAction<boolean>>;
-    onQuestCompletion: (questId: string, status: string) => void;
-    questId: string | null;
-    questStatus: string | null;
-    questExp: number | null;
-    gameId: string | null;
+    onQuestCompletion?: (questId: string, status: string) => void;
+    onGameCompletion?: (gameId: string, newStatus: string) => void;
+    questId?: string | null;
+    questStatus?: string | null;
+    questExp?: number | null;
+    gameId?: string | null;
     gameExp: number | null;
     gameStatus: string | null;
     mode: string | null;
-    difficulty: string | null;
+    difficulty?: string | null;
     gameTitle: string | null;
-    questTitle: string | null;
+    questTitle?: string | null;
 }
 
-export default function QuestCheck({ open, setOpen, questId, questStatus, onQuestCompletion, questExp, difficulty, mode, gameId, gameExp, gameStatus, gameTitle, questTitle }: QuestCheckProps) {
+export default function QuestCheck({ open, setOpen, questId, questStatus, onQuestCompletion, onGameCompletion, questExp, difficulty, mode, gameId, gameExp, gameStatus, gameTitle, questTitle }: QuestCheckProps) {
     const { toast } = useToast();
     const [pocFile, setPocFile] = useState<File[]>([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -29,7 +30,7 @@ export default function QuestCheck({ open, setOpen, questId, questStatus, onQues
    * @param questId 
    * @param status 
    */
-    const handleQuestCompletion = async (proofProvided: boolean) => {
+    const handleCompletion = async (proofProvided: boolean) => {
         const completionAPI = mode === "game" ? "/api/complete-game" : "/api/complete-quest";
         if (mode === "game" ? !gameId || gameExp === null : !questId || questExp === null) {
             toast.error("Completion information is missing");
@@ -40,8 +41,11 @@ export default function QuestCheck({ open, setOpen, questId, questStatus, onQues
             const formData = new FormData();
 
             formData.append(mode === "game" ? "gameId" : "questId", mode === "game" ? gameId! : questId!);
+            formData.append(mode === "game" ? "gameId" : "questId", mode === "game" ? gameId! : questId!);
             formData.append("exp", mode === "game" ? String(gameExp) : String(questExp));
-            formData.append("difficulty", String(difficulty));
+            if (difficulty) {
+                formData.append("difficulty", String(difficulty));
+            }
             formData.append("title", mode === "game" ? String(gameTitle) : String(questTitle));
             formData.append("proofProvided", String(pocFile.length > 0));
 
@@ -54,18 +58,34 @@ export default function QuestCheck({ open, setOpen, questId, questStatus, onQues
                 body: formData
             });
 
-            const responseBody = await res.json();
+
+            const responseBody = await res.json().catch(() => ({}));
 
             if (!res.ok) {
-                const errorMessage = responseBody.message || responseBody.error || "Failed to update quest";
-                throw new Error(typeof errorMessage === 'string' ? errorMessage : JSON.stringify(errorMessage));
+                const rawError = responseBody?.error ?? responseBody?.message;
+                const message =
+                    typeof rawError === "string"
+                        ? rawError
+                        : rawError
+                            ? JSON.stringify(rawError)
+                            : `Failed to mark ${mode === "game" ? "game" : "quest"} as completed (${res.status})`;
+
+                throw new Error(message);
             }
 
-            onQuestCompletion(questId as string, questStatus as string);
+
+            if (onQuestCompletion) {
+                onQuestCompletion(questId as string, questStatus as string);
+            }
+
+            if (onGameCompletion) {
+                onGameCompletion(gameId as string, gameStatus as string);
+            }
+
             setPocFile([]);
             setOpen(false);
             toast.success(
-                "You completed a Quest!",
+                `You completed a ${mode === "game" ? "Game!" : "Quest!"}`,
                 `You gained ${responseBody.earnedExp} EXP ${proofProvided ? "and +1 QCP" : ""}`
             );
             setIsLoading(false);
@@ -80,11 +100,11 @@ export default function QuestCheck({ open, setOpen, questId, questStatus, onQues
 
     const handleProofSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        void handleQuestCompletion(true);
+        void handleCompletion(true);
     };
 
     const handleNoProof = () => {
-        void handleQuestCompletion(false);
+        void handleCompletion(false);
     };
 
     return (

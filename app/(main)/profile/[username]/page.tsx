@@ -18,7 +18,7 @@ export default function Profile({
   return (
     <Suspense
       fallback={
-    <Loader/>
+        <Loader />
       }
     >
       <ProfileContent params={params} />
@@ -60,9 +60,9 @@ async function ProfileContent({
     .eq("user_id", user.id)
     .maybeSingle();
 
-    if (gameError) {
-      console.error("Game not found: ", gameError);
-    }
+  if (gameError) {
+    console.error("Game not found: ", gameError);
+  }
 
 
   const currentExp = profile?.current_exp ?? 0;
@@ -72,6 +72,51 @@ async function ProfileContent({
   const progressPercent = ((currentExp / thresholdForCurrentLevel) * 100).toFixed(0);
   const isOwnProfile = user && profile ? user.id === profile.id : false;
 
+const { data: activities, error: activityError } = await supabase
+  .from("activity_feed")
+  .select(`
+    *,
+    quest:quests (
+      id,
+      title,
+      game:games (
+        id,
+        title
+      )
+    ),
+    game:games (
+      id,
+      title
+    )
+  `)
+  .eq("user_id", user.id)
+  .order("completed_at", { ascending: false })
+  .limit(10);
+
+if (activityError) {
+  console.error("Activity not found:", activityError.message);
+}
+
+const activitiesWithProof = (activities ?? []).map((activity) => {
+  const bucket =
+    activity.type === "quest" ? "quest_poc" : "game_poc";
+
+  if (!activity.completion_proof) {
+    return {
+      ...activity,
+      completion_proof: null,
+    };
+  }
+
+  const { data } = supabase.storage
+    .from(bucket)
+    .getPublicUrl(activity.completion_proof);
+
+  return {
+    ...activity,
+    completion_proof: data.publicUrl,
+  };
+});
   return (
     <div className="flex justify-center gap-3">
       <div className="flex-1 flex flex-col gap-3 min-w-0 max-w-4xl">
@@ -79,14 +124,14 @@ async function ProfileContent({
           <ProfileHeader user={profile} progress={Number(progressPercent)} isOwnProfile={isOwnProfile} />
         </header>
         <div className="py-2 md:hidden sticky">
-          <ProfileTabs isOwnProfile={isOwnProfile} savedFavoriteGame={favoriteGame}/>
+          <ProfileTabs isOwnProfile={isOwnProfile} savedFavoriteGame={favoriteGame} activities={activitiesWithProof ?? []} />
         </div>
 
         <main className="hidden md:block"><ProfilePosts /></main>
       </div>
       <aside className="hidden w-72 flex-col gap-3 md:flex">
-          <ProfileFavoriteGame isOwnProfile={isOwnProfile} savedFavoriteGame={favoriteGame}/>
-          <ProfileActivities />
+        <ProfileFavoriteGame isOwnProfile={isOwnProfile} savedFavoriteGame={favoriteGame} />
+        <ProfileActivities activities={activitiesWithProof ?? []} />
       </aside>
     </div>
   )

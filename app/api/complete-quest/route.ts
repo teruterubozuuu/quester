@@ -169,7 +169,7 @@ export async function POST(req: NextRequest) {
     const { count: completedQuestCount, error: countError } = await supabase
       .from("quests")
       .select("id", { count: "exact", head: true })
-      .eq("id", user.id)
+      .eq("id", questId)
       .eq("status", "completed");
 
     if (countError) {
@@ -218,22 +218,55 @@ export async function POST(req: NextRequest) {
     /**
      * Insert to activity_feed table
      */
-    const {error: activityInsertError} = await supabase
+const { error: activityInsertError } = await supabase
     .from("activity_feed")
     .insert({
-      "user_id": user.id,
-      "type": "quest",
-      "title": questTitle,
-      "difficulty": questDifficulty,
-      "exp": questExp,
-      "completion_proof": proofStoragePath,
-      "completed_at": new Date().toISOString() 
+        user_id: user.id,
+        game_id: null,
+        quest_id: questId,
+        type: "quest",
+        title: questTitle,
+        difficulty: questDifficulty,
+        exp: questExp,
+        exp_gained: earnedExp,
+        completion_proof: proofStoragePath,
+        completed_at: new Date().toISOString()
     });
 
-    if (activityInsertError) {
-      return ApiResponseHelper.error("Failed to insert to activity feed", 500, "INSERT_ERROR");
-    }
+if (activityInsertError) {
+  console.error("Activity feed insert failed:", {
+    message: activityInsertError.message,
+    code: activityInsertError.code,
+    details: activityInsertError.details,
+    hint: activityInsertError.hint,
+  });
 
+  // Rollback quest and profile updates so state stays consistent
+  await supabase
+    .from("quests")
+    .update({ status: "in_progress", completed_at: null })
+    .eq("id", questId)
+    .eq("user_id", user.id);
+
+  await supabase
+    .from("profiles")
+    .update({
+      total_exp: currentTotalExp,
+      current_exp: Number(profileData?.current_exp ?? 0),
+      level: Number(profileData?.level ?? 1),
+      credibility_points: currentCredibility,
+    })
+    .eq("id", user.id);
+
+  return NextResponse.json(
+    {
+      error: activityInsertError.message || "Failed to insert to activity feed",
+      code: "INSERT_ERROR",
+      details: activityInsertError.details,
+    },
+    { status: 500 }
+  );
+}
     return NextResponse.json(
       {
         success: true,

@@ -4,16 +4,10 @@ import { Star } from '@pxlkit/gamification'
 import { PixelButton, PixelCard, useToast } from '@pxlkit/ui-kit'
 import { SubmitEvent, useEffect, useState } from 'react'
 import { GameDetails } from '@/utils/types/quest-page';
-import { FavoriteGame } from '@/utils/types/profile-page';
+import { FavoriteGame, ProfileFavoriteGameProps } from '@/utils/types/profile-page';
 import ProfileFavoritePopover from './ProfileFavoritePopover';
 import Image from 'next/image';
 import FavoriteGameModal from './FavoriteGameModal';
-
-
-export type ProfileFavoriteGameProps = {
-  isOwnProfile: boolean;
-  savedFavoriteGame: FavoriteGame | null;
-}
 
 export default function ProfileFavoriteGame({ isOwnProfile, savedFavoriteGame }: ProfileFavoriteGameProps) {
   const [open, setOpen] = useState(false);
