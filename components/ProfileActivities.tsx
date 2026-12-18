@@ -44,7 +44,6 @@ export default function ProfileActivities({
 }: ProfileActivitiesProps) {
 
   const activityItems = activities?.map((act) => {
-    // Get the associated game title
     const gameTitle =
       act.type === 'quest'
         ? act.quest?.game?.title

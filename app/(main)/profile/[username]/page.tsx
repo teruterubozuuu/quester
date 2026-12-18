@@ -91,7 +91,7 @@ const { data: activities, error: activityError } = await supabase
   `)
   .eq("user_id", user.id)
   .order("completed_at", { ascending: false })
-  .limit(10);
+  .limit(5);
 
 if (activityError) {
   console.error("Activity not found:", activityError.message);

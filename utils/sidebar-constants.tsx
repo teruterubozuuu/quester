@@ -7,6 +7,7 @@ import {
   Scroll,
 } from "@pxlkit/gamification";
 import { Community, User } from "@pxlkit/social";
+import { PixelButton } from "@pxlkit/ui-kit";
 
 
 
